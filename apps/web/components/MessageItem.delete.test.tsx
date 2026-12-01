@@ -77,4 +77,13 @@ describe('MessageItem の削除', () => {
     expect(container.querySelector('img')).toBeNull();
     expect(screen.queryByRole('button', { name: /👍/ })).toBeNull();
   });
+
+  it('削除済みでも「返信を見る」で返信を開ける', () => {
+    const onReply = vi.fn();
+    const deleted = { ...msg, deleted_at: '2026-11-27T01:00:00Z' };
+    render(<MessageItem channelId="c1" msg={deleted} onReply={onReply} />);
+    fireEvent.mouseEnter(screen.getByText('このメッセージは削除されました').closest('.group')!);
+    fireEvent.click(screen.getByRole('button', { name: '返信を見る' }));
+    expect(onReply).toHaveBeenCalledWith(deleted);
+  });
 });

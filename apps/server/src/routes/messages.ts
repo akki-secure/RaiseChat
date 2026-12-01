@@ -58,23 +58,27 @@ router.get('/', async (req: AuthRequest, res: Response, next: NextFunction) => {
     }
 
     const result = await pool.query(
-      `SELECT m.id, m.channel_id, m.user_id, m.content, m.parent_id,
-              m.edited_at, m.created_at,
+      `SELECT m.id, m.channel_id, m.user_id, m.parent_id,
+              CASE WHEN m.deleted_at IS NULL THEN m.content ELSE '' END AS content,
+              m.edited_at, m.deleted_at, m.created_at,
               u.username, u.display_name, u.avatar_url,
-              (SELECT COUNT(*) FROM messages r WHERE r.parent_id = m.id AND r.deleted_at IS NULL) AS reply_count,
+              (SELECT COUNT(*) FROM messages r WHERE r.parent_id = m.id AND r.channel_id = m.channel_id AND r.deleted_at IS NULL) AS reply_count,
               (SELECT json_agg(json_build_object(
                 'emoji', sub.emoji,
                 'count', sub.cnt,
                 'reacted', EXISTS(SELECT 1 FROM reactions rx WHERE rx.message_id = m.id AND rx.emoji = sub.emoji AND rx.user_id = $1 AND rx.deleted_at IS NULL)
               )) FROM (
                 SELECT rr.emoji, COUNT(rr.id) AS cnt
-                FROM reactions rr WHERE rr.message_id = m.id AND rr.deleted_at IS NULL GROUP BY rr.emoji
+                FROM reactions rr WHERE rr.message_id = m.id AND rr.deleted_at IS NULL
+                  AND m.deleted_at IS NULL GROUP BY rr.emoji
               ) sub) AS reactions,
               (SELECT json_agg(json_build_object('url', a.url, 'file_type', a.file_type, 'size', a.size))
-               FROM attachments a WHERE a.message_id = m.id) AS attachments
+               FROM attachments a WHERE a.message_id = m.id AND m.deleted_at IS NULL) AS attachments
        FROM messages m
        JOIN users u ON u.id = m.user_id
-       WHERE m.channel_id = $2 AND m.deleted_at IS NULL AND m.parent_id IS NULL
+       WHERE m.channel_id = $2 AND m.parent_id IS NULL
+         AND (m.deleted_at IS NULL OR EXISTS(
+           SELECT 1 FROM messages r WHERE r.parent_id = m.id AND r.channel_id = m.channel_id AND r.deleted_at IS NULL))
        ${cursor}
        ORDER BY m.created_at DESC
        LIMIT $3`,
@@ -110,6 +114,21 @@ router.post('/', messageLimiter, async (req: AuthRequest, res: Response, next: N
     if (!(await assertChannelMember(cid, userId))) {
       res.status(403).json({ error: 'このチャンネルのメンバーではありません' });
       return;
+    }
+
+    // 返信先は同じチャンネルの親投稿に限る（削除済みは返信が残る場合のみ）
+    if (parent_id) {
+      const parent = await pool.query(
+        `SELECT 1 FROM messages p
+         WHERE p.id = $1 AND p.channel_id = $2 AND p.parent_id IS NULL
+           AND (p.deleted_at IS NULL OR EXISTS(
+             SELECT 1 FROM messages r WHERE r.parent_id = p.id AND r.channel_id = p.channel_id AND r.deleted_at IS NULL))`,
+        [parent_id, cid]
+      );
+      if (!parent.rows[0]) {
+        res.status(404).json({ error: '返信先のメッセージが見つかりません' });
+        return;
+      }
     }
 
     // メッセージ本体と添付を同一トランザクションで保存
@@ -213,7 +232,7 @@ router.get('/:mid/thread', async (req: AuthRequest, res: Response, next: NextFun
     const userId = req.user!.userId;
 
     const parent = await pool.query(
-      'SELECT channel_id FROM messages WHERE id = $1 AND deleted_at IS NULL',
+      'SELECT channel_id FROM messages WHERE id = $1',
       [mid]
     );
     if (!parent.rows[0]) {
@@ -230,9 +249,9 @@ router.get('/:mid/thread', async (req: AuthRequest, res: Response, next: NextFun
               u.username, u.display_name, u.avatar_url
        FROM messages m
        JOIN users u ON u.id = m.user_id
-       WHERE m.parent_id = $1 AND m.deleted_at IS NULL
+       WHERE m.parent_id = $1 AND m.channel_id = $2 AND m.deleted_at IS NULL
        ORDER BY m.created_at ASC`,
-      [mid]
+      [mid, parent.rows[0].channel_id]
     );
     res.json({ replies: result.rows });
   } catch (err) {

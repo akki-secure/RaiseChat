@@ -176,6 +176,18 @@ export default function MessageItem({ msg, channelId, onReply }: Props) {
         )}
       </div>
 
+      {/* 削除済みでも返信は開けるようにする */}
+      {showActions && isDeleted && onReply && (
+        <div className="flex items-start flex-shrink-0">
+          <button
+            onClick={() => onReply(msg)}
+            className="text-xs text-gray-500 hover:text-white px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700"
+          >
+            返信を見る
+          </button>
+        </div>
+      )}
+
       {/* ホバーアクション */}
       {showActions && !isDeleted && (
         <div className="flex items-start gap-1 flex-shrink-0">
