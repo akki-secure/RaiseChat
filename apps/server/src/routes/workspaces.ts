@@ -165,6 +165,7 @@ router.get('/:id/search', async (req: AuthRequest, res: Response, next: NextFunc
               u.username, u.display_name, u.avatar_url
        FROM messages m
        JOIN channels c ON c.id = m.channel_id
+       JOIN channel_members cm ON cm.channel_id = c.id AND cm.user_id = $3 AND cm.removed_at IS NULL
        JOIN users u ON u.id = m.user_id
        WHERE c.workspace_id = $1
          AND c.deleted_at IS NULL
@@ -173,7 +174,7 @@ router.get('/:id/search', async (req: AuthRequest, res: Response, next: NextFunc
          AND to_tsvector('english', m.content) @@ plainto_tsquery('english', $2)
        ORDER BY m.created_at DESC
        LIMIT 50`,
-      [req.params.id, q]
+      [req.params.id, q, userId]
     );
     res.json({
       messages: result.rows.map((r: Record<string, unknown>) => ({
