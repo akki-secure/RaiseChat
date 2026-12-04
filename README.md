@@ -278,6 +278,11 @@ cp .env.example apps/server/.env
 # DB_USER は raisechat_app 固定。DB_ADMIN_USER は別名にする（例: raisechat_admin）
 # 開発時の例: WEBAUTHN_RP_ID=localhost / WEBAUTHN_RP_NAME=RaiseChat / WEBAUTHN_ORIGIN=http://localhost:3000
 
+# 2-2. 画面（web）用の環境変数。apps/web/.env.local を作り、次の2行を書く
+#   NEXT_PUBLIC_API_URL=http://localhost:4000/api   ← 末尾の /api が必要。無いと全ての依頼が 404 になる
+#   NEXT_PUBLIC_WS_URL=http://localhost:4000
+# 本番では、どちらもサーバーの公開URLにする（API は末尾に /api）
+
 # 3. DB 起動（初回起動時に、アプリ専用ユーザーの作成とマイグレーション適用まで自動で行う）
 pnpm db:up
 
