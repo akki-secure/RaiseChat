@@ -31,3 +31,15 @@ export const uploadLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'アップロード頻度が高すぎます。' },
 });
+
+// パスワードのリセット: ユーザー名+IP の組み合わせで、失敗(4xx)を15分に10回まで。成功(200)は数えない
+// 秘密の質問の答えを総当たりで当てられないようにする
+export const resetPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `${req.ip}:${String(req.body?.username ?? '').toLowerCase().slice(0, 50)}`,
+  message: { error: '失敗が続いたため、しばらく待ってから再試行してください。' },
+});

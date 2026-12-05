@@ -20,7 +20,7 @@ import dmsRouter from './routes/dms.js';
 import uploadRouter from './routes/upload.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { requestLogger } from './middleware/requestLogger.js';
-import { authLimiter, uploadLimiter } from './middleware/rateLimiter.js';
+import { authLimiter, resetPasswordLimiter, uploadLimiter } from './middleware/rateLimiter.js';
 import { initSocket } from './socket/index.js';
 import { applyTrustProxy } from './config/proxy.js';
 import logger from './utils/logger.js';
@@ -55,6 +55,7 @@ app.use(cookieParser());
 app.use(requestLogger);
 
 // ── ルーティング ──
+app.use('/api/auth/reset-password',               resetPasswordLimiter);
 app.use('/api/auth/login',                        loginLimiter);
 app.use('/api/auth',                              authLimiter, authRouter);
 app.use('/api/workspaces/:wid/members',           moderationRouter);
