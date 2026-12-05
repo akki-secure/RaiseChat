@@ -276,6 +276,7 @@ pnpm install
 cp .env.example apps/server/.env
 # .env を編集して JWT_SECRET, DB_*（DB_ADMIN_* を含む）, AWS_*, WEBAUTHN_* を設定
 # DB_USER は raisechat_app 固定。DB_ADMIN_USER は別名にする（例: raisechat_admin）
+# DB_SSL / DB_SSL_CA は手元（Docker）では空のまま。RDS など本番では DB_SSL=true にし、DB_SSL_CA に RDS の CA 証明書（global-bundle.pem）の中身を入れる
 # 開発時の例: WEBAUTHN_RP_ID=localhost / WEBAUTHN_RP_NAME=RaiseChat / WEBAUTHN_ORIGIN=http://localhost:3000
 
 # 2-2. 画面（web）用の環境変数。apps/web/.env.local を作り、次の2行を書く
