@@ -9,6 +9,9 @@ import { isBlockedPassword } from '../utils/blockedPasswords.js';
 
 const router = Router();
 
+// 存在しないユーザーのときも bcrypt の比較を1回行い、応答時間の差でユーザーの有無が分からないようにする
+const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', 12);
+
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
@@ -298,14 +301,13 @@ router.post('/reset-password', async (req: Request, res: Response, next: NextFun
       [username]
     );
     const user = result.rows[0];
-    if (!user || !user.security_answer_hash) {
-      res.status(400).json({ error: 'ユーザーが見つからないか、秘密の質問が設定されていません' });
-      return;
-    }
-
-    const valid = await bcrypt.compare(answer.toLowerCase().trim(), user.security_answer_hash);
-    if (!valid) {
-      res.status(401).json({ error: '秘密の質問の回答が正しくありません' });
+    // ユーザーがいない場合も、同じ時間・同じ返事にする（ユーザーの有無を見分けられないように）
+    const valid = await bcrypt.compare(
+      answer.toLowerCase().trim(),
+      user?.security_answer_hash ?? DUMMY_HASH
+    );
+    if (!user?.security_answer_hash || !valid) {
+      res.status(401).json({ error: 'ユーザー名または秘密の質問の回答が正しくありません' });
       return;
     }
 
