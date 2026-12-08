@@ -18,6 +18,7 @@ import messagesRouter from './routes/messages.js';
 import reactionsRouter from './routes/reactions.js';
 import dmsRouter from './routes/dms.js';
 import uploadRouter from './routes/upload.js';
+import healthRouter from './routes/health.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { authLimiter, resetPasswordLimiter, uploadLimiter } from './middleware/rateLimiter.js';
@@ -71,7 +72,7 @@ app.use('/api/totp',                              totpRouter);
 app.use('/api/passkey',                           passkeyRouter);
 app.use('/api/mfa',                               mfaRouter);
 
-app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+app.use('/health', healthRouter);
 
 // ── エラーハンドラ ──
 app.use(errorHandler);
