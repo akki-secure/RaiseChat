@@ -23,6 +23,8 @@ import { requestLogger } from './middleware/requestLogger.js';
 import { authLimiter, resetPasswordLimiter, uploadLimiter } from './middleware/rateLimiter.js';
 import { initSocket } from './socket/index.js';
 import { applyTrustProxy } from './config/proxy.js';
+import pool from './config/db.js';
+import { registerShutdown } from './utils/shutdown.js';
 import logger from './utils/logger.js';
 
 const app = express();
@@ -75,9 +77,11 @@ app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 app.use(errorHandler);
 
 // ── Socket.io ──
-initSocket(httpServer);
+const io = initSocket(httpServer);
 
 const PORT = parseInt(process.env.PORT ?? '4000', 10);
 httpServer.listen(PORT, () => {
   logger.info(`Server running on port ${PORT}`);
 });
+
+registerShutdown({ io, pool });
