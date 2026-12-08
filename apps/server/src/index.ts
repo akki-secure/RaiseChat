@@ -84,4 +84,4 @@ httpServer.listen(PORT, () => {
   logger.info(`Server running on port ${PORT}`);
 });
 
-registerShutdown({ io, pool });
+registerShutdown({ httpServer, io, pool });
