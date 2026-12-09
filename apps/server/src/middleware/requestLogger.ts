@@ -6,10 +6,11 @@ export function requestLogger(req: Request, res: Response, next: NextFunction): 
 
   res.on('finish', () => {
     const ms = Date.now() - start;
+    const fullPath = req.baseUrl + req.path;
     const level = res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info';
-    logger[level](`${req.method} ${req.path} ${res.statusCode} ${ms}ms`, {
+    logger[level](`${req.method} ${fullPath} ${res.statusCode} ${ms}ms`, {
       method: req.method,
-      path: req.path,
+      path: fullPath,
       status: res.statusCode,
       ms,
       ip: req.ip,
