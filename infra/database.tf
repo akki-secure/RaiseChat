@@ -5,6 +5,25 @@ resource "aws_db_subnet_group" "main" {
   tags = { Name = "${local.name}-db-subnet-group" }
 }
 
+# DB の設定（パラメータグループ）。SSL 接続を必須にする
+# PostgreSQL 16 の既定でも必須だが、アプリの DB_SSL=true の前提を明示して固定する
+resource "aws_db_parameter_group" "main" {
+  name_prefix = "${local.name}-pg16-"
+  family      = "postgres16"
+  description = "RaiseChat: SSL 接続を必須にする"
+
+  parameter {
+    name  = "rds.force_ssl"
+    value = "1"
+  }
+
+  tags = { Name = "${local.name}-pg16" }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
 resource "aws_db_instance" "main" {
   identifier     = "${local.name}-db"
   engine         = "postgres"
@@ -25,9 +44,12 @@ resource "aws_db_instance" "main" {
   multi_az               = true
   publicly_accessible    = false
   db_subnet_group_name   = aws_db_subnet_group.main.name
+  parameter_group_name   = aws_db_parameter_group.main.name
   vpc_security_group_ids = [aws_security_group.db.id]
 
-  # 学習用: destroy ですぐ消せるようにする（本番では逆にする）
+  # 学習用: destroy ですぐ消せるようにする（本番では逆にする）。
+  # apply_immediately も同様: true だと設定変更が即時に走り、再起動やフェイルオーバーで
+  # 瞬断しうる。本番では false にして、メンテナンスウィンドウで適用する
   skip_final_snapshot     = true
   deletion_protection     = false
   backup_retention_period = 1
