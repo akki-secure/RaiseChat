@@ -38,17 +38,23 @@ Thumbs.db
 # Test coverage
 coverage/
 
-# Terraform state (keep .tf files, ignore state)
-terraform/.terraform/
-terraform/*.tfstate
-terraform/*.tfstate.backup
-terraform/.terraform.lock.hcl
-
-# Terraform (infra/): state・変数ファイル・プラグインは Git に入れない
-infra/.terraform/
-infra/*.tfstate
-infra/*.tfstate.*
-infra/*.tfvars
+# Terraform: 場所を問わず Git に入れない（リポジトリは PUBLIC）
+# state には秘密情報が入ることがある。.terraform.lock.hcl は Git に入れる（除外しない）
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+tfplan*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
 
 # Uploads (local dev)
 uploads/
