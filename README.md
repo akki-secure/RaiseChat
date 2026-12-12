@@ -97,6 +97,11 @@ recovery_codes
 | DELETE | `/logout` | ログアウト |
 | GET | `/me` | 自分の情報取得 |
 | PATCH | `/profile` | プロフィール更新 |
+| PATCH | `/username` | ユーザーID（ログイン名）の変更。重複は 409 |
+| PATCH | `/password` | パスワード変更（現在のパスワード必須） |
+| POST | `/security-question` | 秘密の質問と答えを登録（要ログイン） |
+| GET | `/security-question?username=` | パスワード再設定用に、そのユーザーの質問を取得 |
+| POST | `/reset-password` | 秘密の質問の答えで新しいパスワードに再設定（失敗は 15 分に 10 回まで） |
 
 ### TOTP `/api/totp`
 
@@ -155,7 +160,9 @@ recovery_codes
 |---|---|---|
 | GET | `/` | チャンネル一覧 |
 | POST | `/` | チャンネル作成 |
-| POST | `/:id/join` | 参加 |
+| POST | `/:cid/join` | 参加 |
+| POST | `/:cid/invite` | プライベートチャンネルにメンバーを招待 |
+| DELETE | `/:cid` | チャンネル削除（論理削除） |
 
 ### メッセージ `/api/channels/:cid/messages`
 
@@ -163,6 +170,8 @@ recovery_codes
 |---|---|---|
 | GET | `/` | 一覧 (カーソルページネーション) |
 | POST | `/` | 送信 |
+| GET | `/search?q=` | チャンネル内の全文検索 |
+| GET | `/:mid/thread` | スレッドの返信一覧 |
 | PUT | `/:mid` | 編集 |
 | DELETE | `/:mid` | 論理削除 |
 
@@ -184,7 +193,14 @@ recovery_codes
 
 | Method | Path | 概要 |
 |---|---|---|
-| POST | `/` | S3 署名付きURL取得 |
+| POST | `/` | ファイル（`file`）を受け取って S3 に保存し、`{url, file_type, size}` を返す。添付の登録はメッセージ送信 API が行う |
+
+### ヘルスチェック `/health`
+
+| Method | Path | 概要 |
+|---|---|---|
+| GET | `/` | プロセスの生存確認 |
+| GET | `/ready` | DB に接続できるか確認（失敗は 503）。ALB のヘルスチェックなどで使う |
 
 ---
 
@@ -194,9 +210,14 @@ recovery_codes
 |---|---|---|
 | `channel:join` | client→server | チャンネルルーム参加 |
 | `channel:leave` | client→server | ルーム離脱 |
+| `typing_start` / `typing_stop` | client→server | 入力中の開始・終了 |
+| `typing` | server→client | 他のメンバーの入力中状態 |
+| `update_status` | client→server | 自分の状態（オンライン等）の更新 |
+| `presence_update` | server→client | 状態の変更通知（互換用） |
+| `dm:new` | server→client | DM の新着（受信者の `user:<id>` ルーム宛て） |
 | `message:new` | server→client | 新着メッセージ配信 |
 | `message:notify` | server→client | 新着通知（`user:<id>` ルーム宛て。開いていないチャンネルの発言も届く） |
-| `message:update` | server→client | 編集通知 |
+| `message:update` | server→client | 編集通知（**未実装**: 画面は待っているが、サーバーはまだ送っていない） |
 | `message:delete` | server→client | 削除通知 |
 | `presence:snapshot` | server→client | オンラインユーザー全量 |
 | `presence:online` | server→client | ユーザーオンライン |
