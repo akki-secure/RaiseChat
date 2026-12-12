@@ -55,6 +55,12 @@ jobs:
         run: pnpm install --frozen-lockfile
         working-directory: .
 
+      # 脆弱性検査。pnpm-lock.yaml 全体（server と web の両方）が対象。
+      # 外部の最新データベースを見るため、critical のときだけ失敗にする
+      - name: Audit (production deps, fail on critical)
+        run: pnpm audit --prod --audit-level critical
+        working-directory: .
+
       - name: Lint
         run: pnpm lint
 
@@ -150,3 +156,26 @@ jobs:
 
       - name: Scan history
         run: gitleaks detect --source . --config .gitleaks.toml --redact
+
+  terraform:
+    name: Terraform (fmt / validate)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.3
+
+      - name: Format check
+        run: terraform fmt -check -recursive
+
+      # AWS には接続しない（プラグインの取得だけ。認証情報は不要）
+      - name: Init (no backend)
+        run: terraform init -backend=false
+
+      - name: Validate
+        run: terraform validate
