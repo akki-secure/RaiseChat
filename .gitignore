@@ -44,5 +44,11 @@ terraform/*.tfstate
 terraform/*.tfstate.backup
 terraform/.terraform.lock.hcl
 
+# Terraform (infra/): state・変数ファイル・プラグインは Git に入れない
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.*
+infra/*.tfvars
+
 # Uploads (local dev)
 uploads/
