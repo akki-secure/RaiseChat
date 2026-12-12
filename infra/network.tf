@@ -5,6 +5,20 @@ locals {
 # 利用できるアベイラビリティゾーン（データセンター）の一覧を AWS に問い合わせる
 data "aws_availability_zones" "available" {
   state = "available"
+
+  # 申し込みが必要なローカルゾーンなどを除く（通常のゾーンだけにする）
+  filter {
+    name   = "opt-in-status"
+    values = ["opt-in-not-required"]
+  }
+
+  # 2ゾーン未満のリージョンでは、分かりやすいエラーで止める
+  lifecycle {
+    postcondition {
+      condition     = length(self.names) >= 2
+      error_message = "公開サブネットを2つ作るには、利用できるゾーンが2つ以上必要です。"
+    }
+  }
 }
 
 resource "aws_vpc" "main" {
@@ -49,4 +63,13 @@ resource "aws_route_table_association" "public" {
 
   subnet_id      = aws_subnet.public[count.index].id
   route_table_id = aws_route_table.public.id
+}
+
+# VPC を作ると自動でできる「デフォルトのセキュリティグループ」を管理下に置き、
+# 通信ルールをすべて空にして使えなくする（同じグループ内の全通信許可を防ぐ）。
+# ルールを書かないことで「何も許可しない」状態になる
+resource "aws_default_security_group" "default" {
+  vpc_id = aws_vpc.main.id
+
+  tags = { Name = "${local.name}-default-sg-unused" }
 }
