@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+**/.next
+.git
+.env*
+**/.env*
+**/*.pem
+**/*.key
+apps/server
+**/*.test.ts
+**/*.test.tsx
+**/tsconfig.tsbuildinfo
