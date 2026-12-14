@@ -31,17 +31,26 @@ resource "aws_vpc_security_group_ingress_rule" "alb_https" {
 
 resource "aws_vpc_security_group_egress_rule" "alb_to_app" {
   security_group_id            = aws_security_group.alb.id
-  description                  = "アプリ（4000）へだけ転送する"
+  description                  = "アプリ（server 4000）へ転送する"
   ip_protocol                  = "tcp"
   from_port                    = 4000
   to_port                      = 4000
   referenced_security_group_id = aws_security_group.app.id
 }
 
+resource "aws_vpc_security_group_egress_rule" "alb_to_app_web" {
+  security_group_id            = aws_security_group.alb.id
+  description                  = "アプリ（web 3000）へ転送する"
+  ip_protocol                  = "tcp"
+  from_port                    = 3000
+  to_port                      = 3000
+  referenced_security_group_id = aws_security_group.app.id
+}
+
 # ===== アプリ（サーバー）用 =====
 resource "aws_security_group" "app" {
   name_prefix = "${local.name}-app-"
-  description = "アプリ: ALB からだけ 4000 を受ける"
+  description = "アプリ: ALB からだけ 4000 と 3000 を受ける"
   vpc_id      = aws_vpc.main.id
 
   tags = { Name = "${local.name}-app-sg" }
@@ -57,6 +66,15 @@ resource "aws_vpc_security_group_ingress_rule" "app_from_alb" {
   ip_protocol                  = "tcp"
   from_port                    = 4000
   to_port                      = 4000
+  referenced_security_group_id = aws_security_group.alb.id
+}
+
+resource "aws_vpc_security_group_ingress_rule" "app_from_alb_web" {
+  security_group_id            = aws_security_group.app.id
+  description                  = "ALB からのみ（web 3000）"
+  ip_protocol                  = "tcp"
+  from_port                    = 3000
+  to_port                      = 3000
   referenced_security_group_id = aws_security_group.alb.id
 }
 
