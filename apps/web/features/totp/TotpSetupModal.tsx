@@ -60,9 +60,20 @@ export default function TotpSetupModal({ onClose, onEnabled }: Props) {
       {/* 中央揃えラッパー */}
       <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {/* モーダルカード */}
-        <div className="bg-gray-900 rounded-xl shadow-2xl border border-gray-700 w-[420px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-4rem)] overflow-y-auto">
+        <div className="relative bg-gray-900 rounded-xl shadow-2xl border border-gray-700 w-[420px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-4rem)] overflow-y-auto">
           <div className="p-6">
-            <h2 className="text-xl font-bold text-white mb-1">2段階認証の設定</h2>
+            {/* 右上の✕（どの状態でも表示。カードの relative を基準に配置） */}
+            <button
+              type="button"
+              onClick={onClose}
+              className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
+              aria-label="閉じる"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+            <h2 className="text-xl font-bold text-white mb-1 pr-8">2段階認証の設定</h2>
             <p className="text-sm text-gray-400 mb-5">
               Google Authenticator などのアプリで QR コードを読み取り、<br />
               表示された6桁コードを入力してください。
