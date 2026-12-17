@@ -65,7 +65,20 @@ export default function CreateChannelModal({ workspaceId, onCreated, onClose }: 
           style={{ width: '420px', maxWidth: 'calc(100vw - 2rem)' }}
           onClick={(e) => e.stopPropagation()}
         >
-          <h2 className="text-lg font-bold text-white">チャンネルを作成</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-white">チャンネルを作成</h2>
+            {/* type="button" が無いと、form の中なので押した瞬間にチャンネルが作成されてしまう */}
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-gray-400 hover:text-white transition-colors"
+              aria-label="閉じる"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
           <label className="flex flex-col gap-1 text-sm text-gray-400">
             チャンネル名
             <input

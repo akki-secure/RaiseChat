@@ -34,6 +34,16 @@ describe('CreateChannelModal', () => {
     expect(post).toHaveBeenCalledWith('/workspaces/w1/channels', { name: 'random', type: 'public' });
   });
 
+  it('右上の✕を押すと onClose が呼ばれ、チャンネルは作成されない', async () => {
+    const onClose = vi.fn();
+    render(<CreateChannelModal workspaceId="w1" onCreated={vi.fn()} onClose={onClose} />);
+    // 作成できる状態（名前入力済み）で✕を押しても、フォームは送信されない
+    fireEvent.change(await screen.findByPlaceholderText('random'), { target: { value: 'random' } });
+    fireEvent.click(screen.getByRole('button', { name: '閉じる' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('失敗したらエラーを表示する', async () => {
     post.mockRejectedValue(new Error('同じ名前のチャンネルがあります'));
     render(<CreateChannelModal workspaceId="w1" onCreated={vi.fn()} onClose={vi.fn()} />);
