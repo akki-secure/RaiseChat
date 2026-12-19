@@ -1,0 +1,42 @@
+#!/bin/bash
+set -euo pipefail
+REGION="ap-northeast-1"
+
+dnf install -y docker jq
+systemctl enable --now docker
+
+# ECR にログインしてイメージを取れるようにする
+aws ecr get-login-password --region "$REGION" \
+  | docker login --username AWS --password-stdin "${ecr_registry}"
+
+# 秘密を取り出す（画面にもログにも出さない）
+DB_JSON=$(aws secretsmanager get-secret-value --region "$REGION" \
+  --secret-id "${db_secret_arn}" --query SecretString --output text)
+APP_JSON=$(aws secretsmanager get-secret-value --region "$REGION" \
+  --secret-id "${app_secret_arn}" --query SecretString --output text)
+
+# 秘密は、自分だけが読めるメモリ上のファイル（/run は再起動で消える）に書く
+install -d -m 700 /run/raisechat
+(
+  umask 077
+  {
+    echo "DB_USER=$(echo "$DB_JSON" | jq -r .username)"
+    echo "DB_PASSWORD=$(echo "$DB_JSON" | jq -r .password)"
+    echo "JWT_SECRET=$(echo "$APP_JSON" | jq -r .JWT_SECRET)"
+  } > /run/raisechat/server.env
+)
+
+# RDS への SSL 接続に必要な CA 証明書（AWS の公式配布）
+install -d -m 755 /opt/raisechat
+curl -fsSL https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
+  -o /opt/raisechat/rds-ca.pem
+
+docker run -d --name server --restart unless-stopped -p 4000:4000 \
+  --env-file /run/raisechat/server.env \
+  -e PORT=4000 \
+  -e DB_HOST="${db_host}" -e DB_PORT=5432 -e DB_NAME="${db_name}" \
+  -e DB_SSL=true -e DB_SSL_CA="$(cat /opt/raisechat/rds-ca.pem)" \
+  -e TRUST_PROXY_HOPS=1 -e AWS_REGION="$REGION" \
+  "${server_image}"
+
+docker run -d --name web --restart unless-stopped -p 3000:3000 "${web_image}"
