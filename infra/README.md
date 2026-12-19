@@ -52,7 +52,7 @@ aws ec2 describe-images --region ap-northeast-1 --image-ids ami-xxxx \
 2. `terraform apply`。Secrets Manager に新しい値が書かれる
 3. 台を入れ替えて、新しい値を読ませる（サーバーは起動時に1回だけ読むため）。
    `aws autoscaling start-instance-refresh --auto-scaling-group-name <asg_name>`
-4. 入れ替わりの間は、古い台と新しい台で証明書が通らないことがある。メンテナンス時間に行う
+4. 入れ替わりの間は、ログイン証明書（JWT）が、古い台と新しい台で通らないことがある（鍵が違うため）。メンテナンス時間に行う
 
 ## 基本操作
 
