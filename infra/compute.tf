@@ -21,15 +21,22 @@ variable "instance_type" {
   }
 }
 
+variable "ami_id" {
+  description = "起動に使う AMI の ID（Amazon Linux 2023 の ARM 版）。固定するので、変えたいときだけ更新する"
+  type        = string
+
+  validation {
+    condition     = startswith(var.ami_id, "ami-")
+    error_message = "ami_id は ami- で始まる ID を指定してください。"
+  }
+}
+
+data "aws_caller_identity" "current" {}
+
 locals {
   ecr_registry = split("/", aws_ecr_repository.app["server"].repository_url)[0]
   server_image = "${aws_ecr_repository.app["server"].repository_url}:${var.image_tag}"
   web_image    = "${aws_ecr_repository.app["web"].repository_url}:${var.image_tag}"
-}
-
-# 最新の Amazon Linux 2023（ARM 版）の ID を AWS に問い合わせる
-data "aws_ssm_parameter" "al2023_arm64" {
-  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
 }
 
 # ----- アプリの秘密（JWT_SECRET）-----
@@ -101,6 +108,15 @@ data "aws_iam_policy_document" "app" {
     actions   = ["secretsmanager:GetSecretValue"]
     resources = [aws_db_instance.main.master_user_secret[0].secret_arn, aws_secretsmanager_secret.app.arn]
   }
+
+  # 起動スクリプトが失敗したとき、自分で「この台は不健康」と申告するための権限。
+  # ASG の ARN を直接書くと、ASG より先に起動した台に権限が間に合わない
+  # （循環参照にもなる）ので、名前の前方一致で指定する
+  statement {
+    sid       = "ReportUnhealthy"
+    actions   = ["autoscaling:SetInstanceHealth"]
+    resources = ["arn:aws:autoscaling:ap-northeast-1:${data.aws_caller_identity.current.account_id}:autoScalingGroup:*:autoScalingGroupName/${local.name}-app-*"]
+  }
 }
 
 resource "aws_iam_role_policy" "app" {
@@ -117,9 +133,15 @@ resource "aws_iam_instance_profile" "app" {
 # ----- 起動テンプレート（どんなサーバーを起こすかの設計図）-----
 resource "aws_launch_template" "app" {
   name_prefix            = "${local.name}-app-"
-  image_id               = data.aws_ssm_parameter.al2023_arm64.insecure_value
+  image_id               = var.ami_id
   instance_type          = var.instance_type
   update_default_version = true
+
+  # t4g は既定だと CPU クレジットが尽きたとき追加料金で動き続ける（unlimited）。
+  # standard にすると、尽きたら速度が落ちるだけで、課金は増えない
+  credit_specification {
+    cpu_credits = "standard"
+  }
 
   iam_instance_profile {
     arn = aws_iam_instance_profile.app.arn
