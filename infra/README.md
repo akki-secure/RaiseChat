@@ -19,6 +19,21 @@ plan の出力（`*.tfplan`）、`.terraform/`。場所を問わず `.gitignore`
 
 `.terraform.lock.hcl`。全員が同じバージョンのプラグインを使うために必要です。
 
+## AMI（OS イメージ）の固定
+
+`ami_id` は Amazon Linux 2023（ARM 版）の ID を**自分で渡して固定**します
+（「最新」を自動で追うと、何も変えていないのに全台が入れ替わるため）。
+現在の ID は、次のコマンドで調べられます（読み取りだけで、課金なし）。
+
+```sh
+aws ssm get-parameter --region ap-northeast-1 \
+  --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64 \
+  --query Parameter.Value --output text
+```
+
+渡し方は `terraform plan -var ami_id=ami-xxxx -var image_tag=release-xxxx`
+（または Git に入れない `*.tfvars`）。OS を新しくしたいときだけ、ID を変えます。
+
 ## 基本操作
 
 ```sh
