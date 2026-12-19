@@ -14,9 +14,9 @@ retry() {
 
 # スクリプトが失敗で終わったら、ASG に「この台は不健康」と申告する（入れ替えてもらう）
 report_failure() {
-  TOKEN=$(curl -fsS --max-time 30 -X PUT http://169.254.169.254/latest/api/token \
+  TOKEN=$(retry curl -fsS --max-time 30 -X PUT http://169.254.169.254/latest/api/token \
     -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
-  ID=$(curl -fsS --max-time 30 -H "X-aws-ec2-metadata-token: $TOKEN" \
+  ID=$(retry curl -fsS --max-time 30 -H "X-aws-ec2-metadata-token: $TOKEN" \
     http://169.254.169.254/latest/meta-data/instance-id)
   timeout 60 aws autoscaling set-instance-health --region "$REGION" \
     --instance-id "$ID" --health-status Unhealthy
