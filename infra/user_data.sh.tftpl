@@ -14,9 +14,9 @@ retry() {
 
 # スクリプトが失敗で終わったら、ASG に「この台は不健康」と申告する（入れ替えてもらう）
 report_failure() {
-  TOKEN=$(curl -fsS -X PUT http://169.254.169.254/latest/api/token \
+  TOKEN=$(curl -fsS --max-time 30 -X PUT http://169.254.169.254/latest/api/token \
     -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
-  ID=$(curl -fsS -H "X-aws-ec2-metadata-token: $TOKEN" \
+  ID=$(curl -fsS --max-time 30 -H "X-aws-ec2-metadata-token: $TOKEN" \
     http://169.254.169.254/latest/meta-data/instance-id)
   aws autoscaling set-instance-health --region "$REGION" \
     --instance-id "$ID" --health-status Unhealthy
@@ -52,12 +52,12 @@ install -d -m 700 /run/raisechat
 
 # RDS への SSL 接続に必要な CA 証明書（AWS の公式配布）
 install -d -m 755 /opt/raisechat
-retry curl -fsSL https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
+retry curl -fsSL --max-time 30 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
   -o /opt/raisechat/rds-ca.pem
 
 # イメージを先に取っておく（取得に失敗したらここで待ち直す）
-retry docker pull "${server_image}"
-retry docker pull "${web_image}"
+retry timeout 300 docker pull "${server_image}"
+retry timeout 300 docker pull "${web_image}"
 
 docker run -d --name server --restart unless-stopped -p 4000:4000 \
   --env-file /run/raisechat/server.env \
@@ -71,5 +71,5 @@ docker run -d --name web --restart unless-stopped -p 3000:3000 "${web_image}"
 
 # 起動できたか確認する。/health は DB に依存しない「生きているか」だけの確認
 # （DB の不調では失敗しないので、DB が止まっても台が入れ替わる連鎖は起きない）
-retry curl -fsS http://localhost:4000/health
-retry curl -fsS http://localhost:3000/
+retry curl -fsS --max-time 30 http://localhost:4000/health
+retry curl -fsS --max-time 30 http://localhost:3000/

@@ -31,6 +31,14 @@ aws ssm get-parameter --region ap-northeast-1 \
   --query Parameter.Value --output text
 ```
 
+渡す前に、公式（Amazon）の AMI であることを確認します。`amazon` と表示されれば公式です
+（他の文字や空欄なら、使わないでください）。
+
+```sh
+aws ec2 describe-images --region ap-northeast-1 --image-ids ami-xxxx \
+  --query 'Images[0].[ImageOwnerAlias,Name]' --output text
+```
+
 渡し方は `terraform plan -var ami_id=ami-xxxx -var image_tag=release-xxxx`
 （または Git に入れない `*.tfvars`）。OS を新しくしたいときだけ、ID を変えます。
 
