@@ -18,7 +18,7 @@ report_failure() {
     -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
   ID=$(curl -fsS --max-time 30 -H "X-aws-ec2-metadata-token: $TOKEN" \
     http://169.254.169.254/latest/meta-data/instance-id)
-  aws autoscaling set-instance-health --region "$REGION" \
+  timeout 60 aws autoscaling set-instance-health --region "$REGION" \
     --instance-id "$ID" --health-status Unhealthy
 }
 trap 'rc=$?; if [ "$rc" -ne 0 ]; then report_failure; fi' EXIT
@@ -39,7 +39,9 @@ DB_JSON=$(retry aws secretsmanager get-secret-value --region "$REGION" \
 APP_JSON=$(retry aws secretsmanager get-secret-value --region "$REGION" \
   --secret-id "${app_secret_arn}" --query SecretString --output text)
 
-# 秘密は、自分だけが読めるメモリ上のファイル（/run は再起動で消える）に書く
+# 秘密は、自分だけが読めるメモリ上のファイル（/run は再起動で消える）に書く。
+# ただし docker inspect ではホストの root に見える。台に入れるのは SSM で入る管理者だけ
+# （SSH は閉じている）なので、許容している
 install -d -m 700 /run/raisechat
 (
   umask 077
@@ -54,6 +56,8 @@ install -d -m 700 /run/raisechat
 install -d -m 755 /opt/raisechat
 retry curl -fsSL --max-time 30 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
   -o /opt/raisechat/rds-ca.pem
+# 証明書が1つ以上入っているか確認（エラーページなどを取り込んでいないか）
+grep -q 'BEGIN CERTIFICATE' /opt/raisechat/rds-ca.pem
 
 # イメージを先に取っておく（取得に失敗したらここで待ち直す）
 retry timeout 300 docker pull "${server_image}"
