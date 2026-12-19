@@ -31,8 +31,8 @@ aws ssm get-parameter --region ap-northeast-1 \
   --query Parameter.Value --output text
 ```
 
-渡す前に、公式（Amazon）の AMI であることを確認します。`amazon` と表示されれば公式です
-（他の文字や空欄なら、使わないでください）。
+渡す前に、公式（Amazon）の AMI であることを確認します。`amazon` と表示されれば公式です。
+`amazon` 以外（`None`、空欄、`aws-marketplace` など）は使わないでください。
 
 ```sh
 aws ec2 describe-images --region ap-northeast-1 --image-ids ami-xxxx \
@@ -41,6 +41,18 @@ aws ec2 describe-images --region ap-northeast-1 --image-ids ami-xxxx \
 
 渡し方は `terraform plan -var ami_id=ami-xxxx -var image_tag=release-xxxx`
 （または Git に入れない `*.tfvars`）。OS を新しくしたいときだけ、ID を変えます。
+
+## 秘密（JWT_SECRET）の入れ替え
+
+漏れた疑いがあるときや、定期的に変えたいときの手順です。**全員がログインし直しになります。**
+（実際に AWS に作ってからの動作確認は未実施です）
+
+1. `compute.tf` の `secret_string_wo_version` を 1 つ増やす（1 → 2）。
+   値が変わるのは、この数字を変えたときだけです（tfstate に値が残らない仕組みのため）
+2. `terraform apply`。Secrets Manager に新しい値が書かれる
+3. 台を入れ替えて、新しい値を読ませる（サーバーは起動時に1回だけ読むため）。
+   `aws autoscaling start-instance-refresh --auto-scaling-group-name <asg_name>`
+4. 入れ替わりの間は、古い台と新しい台で証明書が通らないことがある。メンテナンス時間に行う
 
 ## 基本操作
 
