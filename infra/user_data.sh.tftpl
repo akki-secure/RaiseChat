@@ -6,8 +6,12 @@ REGION="ap-northeast-1"
 retry() {
   for i in 1 2 3 4 5; do
     "$@" && return 0
-    echo "retry $i: $*" >&2
-    sleep $((i * 5))
+    if [ "$i" -lt 5 ]; then
+      echo "失敗 $i/5: $1（$((i * 5))秒後に再試行）" >&2
+      sleep $((i * 5))
+    else
+      echo "失敗 $i/5: $1（あきらめる）" >&2
+    fi
   done
   return 1
 }
