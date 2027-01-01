@@ -1,7 +1,7 @@
 # ===== ALB（ロードバランサー）用 =====
 resource "aws_security_group" "alb" {
   name_prefix = "${local.name}-alb-"
-  description = "ALB: インターネットから 80/443 を受ける"
+  description = "ALB: 許可した IP（allowed_cidrs）から 80/443 を受ける"
   vpc_id      = aws_vpc.main.id
 
   tags = { Name = "${local.name}-alb-sg" }
@@ -12,21 +12,23 @@ resource "aws_security_group" "alb" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb_http" {
+  for_each          = toset(var.allowed_cidrs)
   security_group_id = aws_security_group.alb.id
   description       = "HTTP"
   ip_protocol       = "tcp"
   from_port         = 80
   to_port           = 80
-  cidr_ipv4         = "0.0.0.0/0"
+  cidr_ipv4         = each.value
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+  for_each          = toset(var.allowed_cidrs)
   security_group_id = aws_security_group.alb.id
   description       = "HTTPS"
   ip_protocol       = "tcp"
   from_port         = 443
   to_port           = 443
-  cidr_ipv4         = "0.0.0.0/0"
+  cidr_ipv4         = each.value
 }
 
 resource "aws_vpc_security_group_egress_rule" "alb_to_app" {

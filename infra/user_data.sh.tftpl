@@ -73,6 +73,9 @@ docker run -d --name server --restart unless-stopped -p 4000:4000 \
   -e DB_HOST="${db_host}" -e DB_PORT=5432 -e DB_NAME="${db_name}" \
   -e DB_SSL=true -e DB_SSL_CA="$(cat /opt/raisechat/rds-ca.pem)" \
   -e TRUST_PROXY_HOPS=1 -e AWS_REGION="$REGION" \
+  -e NODE_ENV=production \
+  -e CORS_ORIGIN="https://${app_domain}" \
+  -e WEBAUTHN_RP_ID="${app_domain}" -e WEBAUTHN_ORIGIN="https://${app_domain}" \
   "${server_image}"
 
 docker run -d --name web --restart unless-stopped -p 3000:3000 "${web_image}"
