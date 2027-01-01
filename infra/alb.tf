@@ -14,8 +14,8 @@ variable "allowed_cidrs" {
   type        = list(string)
 
   validation {
-    condition     = length(var.allowed_cidrs) > 0 && alltrue([for c in var.allowed_cidrs : can(cidrhost(c, 0))])
-    error_message = "CIDR の形（例: 203.0.113.5/32）で、1つ以上指定してください。"
+    condition     = length(var.allowed_cidrs) > 0 && alltrue([for c in var.allowed_cidrs : can(cidrnetmask(c)) ? cidrsubnet(c, 0, 0) == c : false])
+    error_message = "IPv4 の CIDR で、ホスト部が 0 の形（例: 203.0.113.5/32、203.0.113.0/24）を、1つ以上指定してください。"
   }
 }
 
