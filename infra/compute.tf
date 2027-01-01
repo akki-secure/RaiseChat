@@ -31,6 +31,16 @@ variable "ami_id" {
   }
 }
 
+variable "app_domain" {
+  description = "アプリを公開するドメイン名（https:// なし）。パスキーの RP ID になる。リポジトリには書かず -var で渡す"
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", var.app_domain))
+    error_message = "ドメイン名（小文字の英数字・ハイフン・ドット）で指定してください。https:// は付けません。"
+  }
+}
+
 data "aws_caller_identity" "current" {}
 
 locals {
@@ -175,6 +185,7 @@ resource "aws_launch_template" "app" {
     app_secret_arn = aws_secretsmanager_secret.app.arn
     db_host        = aws_db_instance.main.address
     db_name        = aws_db_instance.main.db_name
+    app_domain     = var.app_domain
   }))
 
   tag_specifications {

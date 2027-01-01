@@ -54,6 +54,29 @@ aws ec2 describe-images --region ap-northeast-1 --image-ids ami-xxxx \
    `aws autoscaling start-instance-refresh --auto-scaling-group-name <asg_name>`
 4. 入れ替わりの間は、ログイン証明書（JWT）が、古い台と新しい台で通らないことがある（鍵が違うため）。メンテナンス時間に行う
 
+## 実行のときに渡す変数
+
+次の4つは、**既定値がありません**（コードや Git に書かないため）。`-var` で渡すか、Git に入れない `*.tfvars` に書きます。
+
+| 変数 | 意味 | 例 |
+|---|---|---|
+| `ami_id` | OS イメージ（上の節） | `ami-xxxx` |
+| `image_tag` | 起動するイメージのタグ | `release-abc1234` |
+| `app_domain` | 公開するドメイン名（`https://` なし）。パスキーの RP ID になる | `example.duckdns.org` |
+| `allowed_cidrs` | ALB に入れる IP の範囲（リスト）。自分だけなら `["自分のIP/32"]`。渡し忘れで全世界に開くのを防ぐため、既定値なし | `["203.0.113.5/32"]` |
+
+`certificate_arn`（ACM の証明書）は、渡すと HTTPS が有効になります。HTTPS でないと、パスキーは動きません。
+
+```sh
+terraform plan \
+  -var ami_id=ami-xxxx -var image_tag=release-xxxx \
+  -var app_domain=example.duckdns.org \
+  -var 'allowed_cidrs=["203.0.113.5/32"]' \
+  -var certificate_arn=arn:aws:acm:...
+```
+
+自宅などの IP は変わることがあります。変わったら `allowed_cidrs` を直して apply し直します。
+
 ## 基本操作
 
 ```sh

@@ -9,6 +9,16 @@ variable "certificate_arn" {
   }
 }
 
+variable "allowed_cidrs" {
+  description = "ALB（80/443）に入れる IP の範囲。自分だけなら [\"203.0.113.5/32\"]、誰でもなら [\"0.0.0.0/0\"]。既定値は付けない（渡し忘れで全世界に開くのを防ぐ）"
+  type        = list(string)
+
+  validation {
+    condition     = length(var.allowed_cidrs) > 0 && alltrue([for c in var.allowed_cidrs : can(cidrhost(c, 0))])
+    error_message = "CIDR の形（例: 203.0.113.5/32）で、1つ以上指定してください。"
+  }
+}
+
 locals {
   https_enabled = var.certificate_arn != null
   # パスごとの振り分けルールを付ける先（HTTPS があればそちら、なければ HTTP）
