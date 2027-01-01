@@ -65,7 +65,7 @@ aws ec2 describe-images --region ap-northeast-1 --image-ids ami-xxxx \
 | `app_domain` | 公開するドメイン名（`https://` なし）。パスキーの RP ID になる | `example.duckdns.org` |
 | `allowed_cidrs` | ALB に入れる IP の範囲（リスト）。自分だけなら `["自分のIP/32"]`。渡し忘れで全世界に開くのを防ぐため、既定値なし | `["203.0.113.5/32"]` |
 
-`certificate_arn`（ACM の証明書）は、渡すと HTTPS が有効になります。HTTPS でないと、パスキーは動きません。
+`certificate_arn`（ACM の証明書）は、渡すと HTTPS が有効になります。HTTPS がないと、パスキーだけでなく**ログインも動きません**（`NODE_ENV=production` で、Cookie が HTTPS 限定になるため）。
 
 ```sh
 terraform plan \
