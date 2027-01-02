@@ -203,7 +203,7 @@ resource "aws_launch_template" "app" {
 resource "aws_autoscaling_group" "app" {
   name_prefix         = "${local.name}-app-"
   min_size            = 1
-  max_size            = 2
+  max_size            = 1 # Redis 未対応のため1台固定。対応したら 2 に戻す
   desired_capacity    = 1
   vpc_zone_identifier = aws_subnet.public[*].id # 1a と 1c の2ゾーンに分けて置く
   target_group_arns   = [aws_lb_target_group.server.arn, aws_lb_target_group.web.arn]
